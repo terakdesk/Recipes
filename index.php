@@ -1,6 +1,11 @@
 <?php
-// Build the target URL
-$path = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+// Build the target URL. REQUEST_URI contains the query string, so use
+// the parsed path and forward QUERY_STRING separately.
+$request_uri = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+$path = parse_url($request_uri, PHP_URL_PATH);
+if (!is_string($path) || $path === '') {
+    $path = '/';
+}
 // Remove /food55 prefix if present
 $path = preg_replace('#^/food55#', '', $path);
 if (empty($path)) $path = '/';
@@ -77,6 +82,10 @@ http_response_code($http_code);
 
 // Rewrite paths in HTML responses to include /food55 prefix
 if (preg_match('#text/html#', $content_type)) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+
     // Simple string replacement for common patterns
     $body = str_replace('href="/', 'href="/food55/', $body);
     $body = str_replace("href='/", "href='/food55/", $body);
