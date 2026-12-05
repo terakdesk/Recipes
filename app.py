@@ -781,47 +781,43 @@ def import_text():
 
     def format_method_section(method_items: list) -> list:
         """
-        Post-process method section items to format colon-delimited headings.
+        Post-process method section items for simple colon-space formatting.
         
         For each line in method items:
-        - If line starts with "word: " (word(s) followed by colon and space),
-          convert to a heading format: insert a line break and prefix with "-"
-        - Support "--" prefix for deeper indentation (no heading, just indent)
+        - If line contains ": " (colon and space), add "-" prefix and split into two items
+        - First item: "- word:"
+        - Second item: content after the colon-space
         """
         if not method_items:
             return method_items
         
         formatted = []
         for item in method_items:
-            # Skip HTML h4 items (already formatted)
-            if isinstance(item, str) and item.startswith('<h4>'):
-                formatted.append(item)
-                continue
-            
             item_str = str(item).strip()
             if not item_str:
                 formatted.append(item)
                 continue
             
-            # Check if line starts with "word(s): " pattern
-            # Match pattern: one or more words followed by colon and space at line start
-            match = re.match(r'^([a-zA-Z][a-zA-Z\s]*?):\s+(.*)$', item_str)
-            if match:
-                heading = match.group(1).strip()
-                content = match.group(2).strip()
-                # Add heading as h4 (the "-" formatting)
-                formatted.append(f"<h4>- {heading}</h4>")
-                # Add content as separate item if it exists
-                if content:
-                    formatted.append(content)
-            else:
-                # Check for "--" prefix for deeper indentation
-                if item_str.startswith('--'):
-                    # Keep the -- prefix to signal deeper indentation; 
-                    # CSS will handle the visual indent
-                    formatted.append(item_str)
+            # Check if line contains ": " (colon followed by space)
+            if ': ' in item_str:
+                # Split on the first ": " occurrence
+                parts = item_str.split(': ', 1)
+                if len(parts) == 2:
+                    heading_part = parts[0].strip()
+                    content_part = parts[1].strip()
+                    
+                    # Add heading with "-" prefix
+                    formatted.append(f"- {heading_part}:")
+                    
+                    # Add content as separate item if it exists
+                    if content_part:
+                        formatted.append(content_part)
                 else:
-                    formatted.append(item)
+                    # Fallback if something went wrong
+                    formatted.append(item_str)
+            else:
+                # No colon-space pattern, keep as is
+                formatted.append(item_str)
         
         return formatted
 
