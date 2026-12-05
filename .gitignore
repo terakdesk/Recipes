@@ -1,0 +1,44 @@
+# ============================================
+# CRITICAL: DATABASE PROTECTION
+# ============================================
+# Production database (42wide.com) is AUTHORITATIVE
+# Local copies are for development/testing ONLY
+# DO NOT VERSION CONTROL DATABASE FILES
+# DO NOT DEPLOY DATABASE TO PRODUCTION
+
+recipes.db
+recipes.db.*
+*.db
+*.sqlite
+*.sqlite3
+
+# ============================================
+# Python/Virtual Environment
+# ============================================
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+ENV/
+env/
+
+# ============================================
+# IDE and Editor
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# ============================================
+# Logs and Temporary Files
+# ============================================
+*.log
+.env
+.env.local
+temp/
+tmp/
