@@ -108,6 +108,13 @@ textarea:focus-visible {
   outline-offset: 1px;
 }
 
+/* Support for method section formatting with colon-delimited headings and deep indentation */
+/* Lines starting with "--" get additional indentation (two tabs) */
+.method-item-indent {
+  margin-left: 2em;
+  padding-left: 0;
+}
+
 @media (max-width: 840px) {
   body {
     padding: 0;

@@ -514,6 +514,23 @@ def format_display_lines(lines, strip_method_numbers=False):
         if not text:
             continue
 
+        # Handle HTML h4 heading tags (from method formatting)
+        h4_match = re.match(r'^\s*<h4>\s*-\s*(.+?)\s*</h4>\s*$', text, re.IGNORECASE)
+        if h4_match:
+            heading = h4_match.group(1).strip()
+            if heading:
+                formatted.append({'kind': 'heading', 'text': heading, 'indented': False})
+                indent_following = True
+            continue
+
+        # Handle double-dash prefix for deeper indentation (no heading)
+        double_dash_match = re.match(r'^\s*--\s*(.*)$', text)
+        if double_dash_match:
+            deeper_text = double_dash_match.group(1).strip()
+            if deeper_text:
+                formatted.append({'kind': 'item', 'text': deeper_text, 'indented': True})
+            continue
+
         dash_match = re.match(r'^\s*-\s*(.+)$', text)
         if dash_match:
             heading = dash_match.group(1).strip()
@@ -762,6 +779,52 @@ def import_text():
     if not text:
         return render_template('import.html', error='Please paste some text to analyze')
 
+    def format_method_section(method_items: list) -> list:
+        """
+        Post-process method section items to format colon-delimited headings.
+        
+        For each line in method items:
+        - If line starts with "word: " (word(s) followed by colon and space),
+          convert to a heading format: insert a line break and prefix with "-"
+        - Support "--" prefix for deeper indentation (no heading, just indent)
+        """
+        if not method_items:
+            return method_items
+        
+        formatted = []
+        for item in method_items:
+            # Skip HTML h4 items (already formatted)
+            if isinstance(item, str) and item.startswith('<h4>'):
+                formatted.append(item)
+                continue
+            
+            item_str = str(item).strip()
+            if not item_str:
+                formatted.append(item)
+                continue
+            
+            # Check if line starts with "word(s): " pattern
+            # Match pattern: one or more words followed by colon and space at line start
+            match = re.match(r'^([a-zA-Z][a-zA-Z\s]*?):\s+(.*)$', item_str)
+            if match:
+                heading = match.group(1).strip()
+                content = match.group(2).strip()
+                # Add heading as h4 (the "-" formatting)
+                formatted.append(f"<h4>- {heading}</h4>")
+                # Add content as separate item if it exists
+                if content:
+                    formatted.append(content)
+            else:
+                # Check for "--" prefix for deeper indentation
+                if item_str.startswith('--'):
+                    # Keep the -- prefix to signal deeper indentation; 
+                    # CSS will handle the visual indent
+                    formatted.append(item_str)
+                else:
+                    formatted.append(item)
+        
+        return formatted
+
     # Multi-pass analysis: try BS4, fallback parser, then lightweight heuristics
     def analyze_text_multi_pass(raw_text: str) -> dict:
         # 1) try BS4 parsing when available
@@ -944,12 +1007,16 @@ def import_text():
     sanitized_preamble = strip_list_markers_multiline(clean_image_alt_src_text(parsed.get('preamble')) or '')
     sanitized_preamble = remove_title_from_preamble(sanitized_title, sanitized_preamble)
 
+    # Clean and format method section with colon-delimited heading support
+    cleaned_method = clean_image_alt_src_list(parsed.get('method') or []) or []
+    formatted_method = format_method_section(cleaned_method)
+
     # Prepare JSON blobs for saving and show result for confirmation
     result = {
         'title': sanitized_title,
         'preamble': sanitized_preamble,
         'ingredients': clean_image_alt_src_list(parsed.get('ingredients') or [], preserve_quantity=True) or [],
-        'method': clean_image_alt_src_list(parsed.get('method') or []) or [],
+        'method': formatted_method,
         'notes': clean_image_alt_src_list(parsed.get('notes') or []) or [],
         'details': clean_image_alt_src_list(parsed.get('details') or []) or [],
         'raw': text,
