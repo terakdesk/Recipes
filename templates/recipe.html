@@ -24,8 +24,11 @@
       pre { white-space: pre-wrap }
       .recipe-meta { font-size: 0.88rem; color: #555 }
       .recipe-note { font-size: 1rem }
-      ul.method-list { list-style: none; padding-left: 1.5em; margin-left: 0 }
-      ul.method-list li { padding-left: 1.5em; text-indent: -1.5em }
+      ul.method-list { list-style: none; padding-left: 2.5em; margin-left: 0 }
+      ul.method-list li { padding-left: 1em; text-indent: -1em }
+      ul.nested-list { list-style: none; padding-left: 1em; margin: 0.4rem 0 0.4rem 0 }
+      ul.nested-list li { padding-left: 1em; text-indent: -1em }
+      ul:not(.method-list) ul.nested-list li { list-style-type: disc; padding-left: 1em; text-indent: -1em; margin-left: 1em }
       li.subheading { list-style-type: none; margin-left: 0 }
       li.subheading h4 { margin: 0.4rem 0 0.2rem 0 }
       li.indented-item { margin-left: 2em }
@@ -69,7 +72,15 @@
       <ul>
       {% for it in ingredients %}
         {% if it.kind == 'heading' %}
-          <li class="subheading"><h4>{{ it.text }}</h4></li>
+          <li class="subheading"><h4>{{ it.text }}</h4>
+          {% if it.children %}
+            <ul class="nested-list">
+            {% for child in it.children %}
+              <li{% if child.indented %} class="indented-item"{% endif %}>{{ child.text }}</li>
+            {% endfor %}
+            </ul>
+          {% endif %}
+          </li>
         {% else %}
           <li{% if it.indented %} class="indented-item"{% endif %}>{{ it.text }}</li>
         {% endif %}
@@ -82,7 +93,15 @@
       <ul class="method-list">
       {% for s in method %}
         {% if s.kind == 'heading' %}
-          <li class="subheading"><h4>{{ s.text }}</h4></li>
+          <li class="subheading"><h4>{{ s.text }}</h4>
+          {% if s.children %}
+            <ul class="nested-list">
+            {% for child in s.children %}
+              <li{% if child.indented %} class="indented-item"{% endif %}>{{ child.text }}</li>
+            {% endfor %}
+            </ul>
+          {% endif %}
+          </li>
         {% else %}
           <li{% if s.indented %} class="indented-item"{% endif %}>{{ s.text }}</li>
         {% endif %}
@@ -107,3 +126,4 @@
     </div>
   </body>
 </html>
+
