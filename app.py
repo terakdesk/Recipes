@@ -1060,9 +1060,10 @@ def import_text():
     sanitized_preamble = remove_title_from_preamble(sanitized_title, sanitized_preamble)
 
     # Clean and format method section with colon-delimited heading support
-    # Use preserve_dashes version to keep user's intentional dash markers
-    cleaned_method = clean_image_alt_src_list_preserve_dashes(parsed.get('method') or []) or []
-    formatted_method = format_method_section(cleaned_method)
+    # 1. First clean the raw parsed items (remove HTML tags but preserve any existing dashes)
+    cleaned_method_raw = clean_image_alt_src_list_preserve_dashes(parsed.get('method') or []) or []
+    # 2. Then format (split on colons, add dashes where needed)
+    formatted_method = format_method_section(cleaned_method_raw)
 
     # Prepare JSON blobs for saving and show result for confirmation
     result = {
