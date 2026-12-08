@@ -142,6 +142,51 @@ def clean_image_alt_src_list(items, preserve_quantity: bool = False):
     return out
 
 
+def clean_image_alt_src_list_preserve_dashes(items):
+    """
+    Clean image/alt/src text from items but PRESERVE intentional dashes at line start.
+    Dashes (- or --) at the start of a line are user-added formatting markers and should not be removed.
+    
+    Returns items with dashes preserved and HTML/image refs cleaned out.
+    """
+    if not items:
+        return items
+    out = []
+    for item in items:
+        item_str = str(item).strip()
+        if not item_str:
+            continue
+        
+        # Check if line starts with dash(es) - preserve them
+        dash_prefix = ""
+        remaining = item_str
+        if item_str.startswith("--"):
+            dash_prefix = "--"
+            remaining = item_str[2:]  # Everything after the double dash
+        elif item_str.startswith("-"):
+            dash_prefix = "-"
+            remaining = item_str[1:]  # Everything after the single dash
+        
+        # Clean the remaining text (remove HTML tags, image refs, etc)
+        # Use clean_image_alt_src_text but it will collapse spaces
+        # So we need to handle the space after dash carefully
+        if remaining:
+            # If it starts with space(s), preserve at least one space
+            if remaining[0] == ' ':
+                cleaned = clean_image_alt_src_text(remaining)
+                # clean_image_alt_src_text will strip spaces, add one back
+                result = f"{dash_prefix} {cleaned}" if cleaned else dash_prefix
+            else:
+                cleaned = clean_image_alt_src_text(remaining)
+                result = f"{dash_prefix}{cleaned}" if cleaned else dash_prefix
+            out.append(result)
+        else:
+            # Dash with nothing after
+            out.append(dash_prefix)
+    
+    return out
+
+
 def remove_title_from_preamble(title: str | None, preamble: str | None) -> str | None:
     if not preamble:
         return preamble
@@ -784,8 +829,9 @@ def import_text():
         Post-process method section items for simple colon-space formatting.
         
         For each line in method items:
-        - If line contains ": " (colon and space), add "-" prefix and split into two items
-        - First item: "- word:"
+        - If line contains ": " (colon and space), split into two items
+        - Add "-" prefix to first item ONLY if it doesn't already start with a dash
+        - First item: "- word:" (or keeps existing dash if present, e.g., "- word:")
         - Second item: content after the colon-space
         """
         if not method_items:
@@ -806,8 +852,16 @@ def import_text():
                     heading_part = parts[0].strip()
                     content_part = parts[1].strip()
                     
-                    # Add heading with "-" prefix
-                    formatted.append(f"- {heading_part}:")
+                    # Add heading with "-" prefix ONLY if it doesn't already start with dash
+                    if heading_part.startswith('--'):
+                        # Double dash: keep it
+                        formatted.append(f"{heading_part}:")
+                    elif heading_part.startswith('-'):
+                        # Single dash: keep it
+                        formatted.append(f"{heading_part}:")
+                    else:
+                        # No dash: add one (no space between dash and text)
+                        formatted.append(f"-{heading_part}:")
                     
                     # Add content as separate item if it exists
                     if content_part:
@@ -1004,17 +1058,18 @@ def import_text():
     sanitized_preamble = remove_title_from_preamble(sanitized_title, sanitized_preamble)
 
     # Clean and format method section with colon-delimited heading support
-    cleaned_method = clean_image_alt_src_list(parsed.get('method') or []) or []
+    # Use preserve_dashes version to keep user's intentional dash markers
+    cleaned_method = clean_image_alt_src_list_preserve_dashes(parsed.get('method') or []) or []
     formatted_method = format_method_section(cleaned_method)
 
     # Prepare JSON blobs for saving and show result for confirmation
     result = {
         'title': sanitized_title,
         'preamble': sanitized_preamble,
-        'ingredients': clean_image_alt_src_list(parsed.get('ingredients') or [], preserve_quantity=True) or [],
+        'ingredients': clean_image_alt_src_list_preserve_dashes(parsed.get('ingredients') or []) or [],
         'method': formatted_method,
-        'notes': clean_image_alt_src_list(parsed.get('notes') or []) or [],
-        'details': clean_image_alt_src_list(parsed.get('details') or []) or [],
+        'notes': clean_image_alt_src_list_preserve_dashes(parsed.get('notes') or []) or [],
+        'details': clean_image_alt_src_list_preserve_dashes(parsed.get('details') or []) or [],
         'raw': text,
         'source_recipe_id': source_recipe_id,
     }
