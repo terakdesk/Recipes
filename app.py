@@ -168,17 +168,11 @@ def clean_image_alt_src_list_preserve_dashes(items):
             remaining = item_str[1:]  # Everything after the single dash
         
         # Clean the remaining text (remove HTML tags, image refs, etc)
-        # Use clean_image_alt_src_text but it will collapse spaces
-        # So we need to handle the space after dash carefully
         if remaining:
-            # If it starts with space(s), preserve at least one space
-            if remaining[0] == ' ':
-                cleaned = clean_image_alt_src_text(remaining)
-                # clean_image_alt_src_text will strip spaces, add one back
-                result = f"{dash_prefix} {cleaned}" if cleaned else dash_prefix
-            else:
-                cleaned = clean_image_alt_src_text(remaining)
-                result = f"{dash_prefix}{cleaned}" if cleaned else dash_prefix
+            cleaned = clean_image_alt_src_text(remaining)
+            # Preserve dash with no space after it; content follows directly
+            # (or with space if content already has leading space preserved by clean_image_alt_src_text)
+            result = f"{dash_prefix}{cleaned}" if cleaned else dash_prefix
             out.append(result)
         else:
             # Dash with nothing after
