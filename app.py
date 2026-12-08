@@ -1002,7 +1002,9 @@ def import_text():
                 if k:
                     current = k
                     continue
-                if raw_ln.lstrip().startswith('-'):
+                # Only wrap dashes in h4 if they look like subtitles (not like system-generated headings)
+                # Lines ending with ':' are from our format_method_section logic and should NOT be wrapped
+                if raw_ln.lstrip().startswith('-') and not raw_ln.rstrip().endswith(':'):
                     entry = f"<h4>{raw_ln}</h4>"
                 else:
                     entry = raw_ln.strip()
